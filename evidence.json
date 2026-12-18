@@ -1,0 +1,111 @@
+{
+  "roomSource": {
+    "file": "room.json",
+    "sourceFile": "room-cli-export.original.json",
+    "type": "owner-supplied full paginated Band CLI transcript; room.json is a deterministic checker-shape wrapper, not a Console download",
+    "messageCount": 3274,
+    "sourceSha256": "8cf50aa79484698e6d47b078497167e50c34178a6669d79750a06535307422e3",
+    "normalization": {
+      "script": "scripts/normalize-room-cli.py",
+      "preserved": [
+        "message contents",
+        "message IDs",
+        "inserted and updated timestamps",
+        "message order",
+        "source message values"
+      ],
+      "derived": [
+        "full scope from the complete paginated transcript",
+        "empty filters object",
+        "room participants from membership events and sender records"
+      ],
+      "unavailableSourceFields": {
+        "exportedAt": null,
+        "threadId": null
+      },
+      "consoleExport": false
+    },
+    "warning": "The owner reports the untouched Band Console export remains browser-only and could not be transferred. The local checker accepts the documented wrapper but does not authenticate Console provenance."
+  },
+  "stageIntervals": {
+    "definition": "UTC wall-clock from the owner's stage dispatch message to the final stage-completion report by Builder or Checker; includes planning, review, fixes, and idle time.",
+    "stages": [
+      {
+        "stage": 1,
+        "startMessageIndex": 320,
+        "start": "2026-12-18T03:14:28.559054Z",
+        "endMessageIndex": 728,
+        "end": "2026-12-18T03:24:32.432930Z",
+        "elapsedSeconds": 603.874
+      },
+      {
+        "stage": 2,
+        "startMessageIndex": 740,
+        "start": "2026-12-18T03:27:00.836400Z",
+        "endMessageIndex": 1318,
+        "end": "2026-12-18T03:37:29.441058Z",
+        "elapsedSeconds": 628.605
+      },
+      {
+        "stage": 3,
+        "startMessageIndex": 1324,
+        "start": "2026-12-18T03:39:31.206904Z",
+        "endMessageIndex": 1727,
+        "end": "2026-12-18T04:25:46.746187Z",
+        "elapsedSeconds": 2775.539
+      },
+      {
+        "stage": 4,
+        "startMessageIndex": 1736,
+        "start": "2026-12-18T04:28:11.905091Z",
+        "endMessageIndex": 2408,
+        "end": "2026-12-18T04:48:20.029379Z",
+        "elapsedSeconds": 1208.124
+      }
+    ]
+  },
+  "officialIsolatedHarness": {
+    "command": "PYTHONPATH=/workspaces/band-work/kickoff python -m harness.cli run --track exposure --repo /workspaces/band-work/submission --all --mode isolated",
+    "results": {
+      "stage1": "8/8",
+      "stage2": "12/12",
+      "stage3": "6/6",
+      "stage4": "6/6",
+      "highestContiguousStage": 4
+    },
+    "latestRunId": "ba132a68594e4d38a881a1f24aeace0b",
+    "scope": "Shipped harness checks only; not the organizers' full judging suite."
+  },
+  "officialPackageCheck": {
+    "command": "PYTHONPATH=/workspaces/band-work/kickoff python -m harness.cli check /workspaces/band-work/submission --track exposure",
+    "result": "PASS (exit 0)",
+    "findings": [],
+    "secretPatternFindings": 0,
+    "note": "The check validates local schema/seat/mandate/credential gates, not whether the source was downloaded unchanged from the Band Console. Gate 3 is exercised by the isolated harness run."
+  },
+  "media": {
+    "pdf": {
+      "file": "presentasi.pdf",
+      "bytes": 5547,
+      "pages": 5,
+      "parsed": true
+    },
+    "video": {
+      "file": "demo.mp4",
+      "bytes": 334868,
+      "codec": "H.264",
+      "width": 1280,
+      "height": 720,
+      "durationSeconds": 35.5,
+      "fullDecodePassed": true,
+      "liveStage4DashboardHttpStatus": 200
+    }
+  },
+  "usage": {
+    "officialCommand": "PYTHONPATH=/workspaces/band-work/kickoff python -m harness.cli usage /workspaces/band-work --out /workspaces/band-work/submission/usage.json",
+    "supportedSessionsFound": 0,
+    "configuredHarness": "copilot-sdk",
+    "configuredModelSetting": "default",
+    "tokenTotalsAndSpend": "Not available from the official collector; it reads Claude Code and Codex logs."
+  }
+}

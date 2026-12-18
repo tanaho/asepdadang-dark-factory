@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exposure operations dashboard</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f6fb; }
+    body { margin: 0; padding: 2rem; }
+    main { max-width: 70rem; margin: auto; }
+    h1 { margin-top: 0; }
+    .panel { background: white; border: 1px solid #dce3ee; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+    form, .filters { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+    input, select, button { font: inherit; padding: .55rem .75rem; border: 1px solid #aebbd0; border-radius: .4rem; }
+    button { cursor: pointer; background: #2457c5; color: white; border-color: #2457c5; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+    .metric { padding: .8rem; background: #f3f6fb; border-radius: .5rem; }
+    .metric strong { display: block; font-size: 1.4rem; }
+    .row { display: grid; grid-template-columns: 1.2fr 1fr 1fr .5fr; gap: .75rem; padding: .75rem; border-top: 1px solid #e6ebf2; }
+    #dashboard-error { color: #a42525; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Exposure operations</h1>
+  <section class="panel">
+    <form id="open-form">
+      <label for="dashboard-token">Operations token</label>
+      <input id="dashboard-token" data-testid="dashboard-token" type="password" autocomplete="off">
+      <button id="dashboard-open" data-testid="dashboard-open" type="submit">Open fleet</button>
+      <button id="dashboard-refresh" data-testid="dashboard-refresh" type="button" hidden>Refresh</button>
+    </form>
+    <p id="dashboard-error" data-testid="dashboard-error" role="alert" hidden></p>
+  </section>
+  <section id="fleet" hidden>
+    <section class="panel metrics" id="summary">
+      <div class="metric">Day<strong data-testid="summary-day"></strong></div>
+      <div class="metric">Open exposures<strong data-testid="summary-open-exposures"></strong></div>
+      <div class="metric">Overdue<strong data-testid="summary-overdue"></strong></div>
+      <div class="metric">Exploited open<strong data-testid="summary-exploited-open"></strong></div>
+      <div class="metric">Risk<strong data-testid="summary-risk"></strong></div>
+    </section>
+    <section class="panel">
+      <div class="filters">
+        <label for="exposures-ecosystem">Ecosystem</label>
+        <select id="exposures-ecosystem" data-testid="exposures-ecosystem">
+          <option value="">All ecosystems</option>
+          <option value="plain">plain</option>
+          <option value="wren">wren</option>
+          <option value="heron">heron</option>
+          <option value="crane">crane</option>
+        </select>
+      </div>
+      <div id="exposures" data-testid="exposures"></div>
+    </section>
+  </section>
+</main>
+<script>
+(() => {
+  const token = document.querySelector('[data-testid="dashboard-token"]');
+  const fleet = document.getElementById("fleet");
+  const error = document.querySelector('[data-testid="dashboard-error"]');
+  const filter = document.querySelector('[data-testid="exposures-ecosystem"]');
+  const rows = document.querySelector('[data-testid="exposures"]');
+  const refresh = document.querySelector('[data-testid="dashboard-refresh"]');
+  let opened = false;
+  const get = async (path) => {
+    const response = await fetch(path, {headers: {Authorization: "Bearer " + token.value}});
+    const body = await response.json();
+    if (!response.ok) throw new Error(body?.error?.message || "Unable to load fleet");
+    return body;
+  };
+  const showError = (message) => {
+    fleet.hidden = true;
+    opened = false;
+    refresh.hidden = true;
+    error.textContent = message;
+    error.hidden = false;
+  };
+  const showRows = (exposures) => {
+    rows.replaceChildren();
+    for (const exposure of exposures.slice(0, 50)) {
+      const base = `exposure-${exposure.deployment_id}/${exposure.advisory_id}`;
+      const row = document.createElement("div");
+      row.className = "row";
+      row.setAttribute("data-testid", base);
+      const packageCell = document.createElement("span");
+      packageCell.setAttribute("data-testid", `${base}-package`);
+      packageCell.textContent = `${exposure.ecosystem} ${exposure.package}`;
+      const versionCell = document.createElement("span");
+      versionCell.setAttribute("data-testid", `${base}-version`);
+      versionCell.textContent = exposure.version;
+      const dueCell = document.createElement("span");
+      dueCell.setAttribute("data-testid", `${base}-due`);
+      dueCell.textContent = String(exposure.fix_by);
+      const stateCell = document.createElement("span");
+      stateCell.setAttribute("data-testid", `${base}-state`);
+      stateCell.textContent = exposure.exploited ? "exploited" : exposure.overdue ? "overdue" : "open";
+      row.append(packageCell, versionCell, dueCell, stateCell);
+      rows.append(row);
+    }
+  };
+  const loadExposures = async () => {
+    const query = filter.value ? `?ecosystem=${encodeURIComponent(filter.value)}&limit=50` : "?limit=50";
+    const result = await get(`/exposures${query}`);
+    showRows(result.exposures);
+  };
+  const loadFleet = async () => {
+    try {
+      const [summary] = await Promise.all([get("/summary"), loadExposures()]);
+      for (const [field, value] of Object.entries(summary)) {
+        const testId = `summary-${field.replaceAll("_", "-")}`;
+        const element = document.querySelector(`[data-testid="${testId}"]`);
+        if (element) element.textContent = String(value);
+      }
+      fleet.hidden = false;
+      error.hidden = true;
+      refresh.hidden = false;
+      opened = true;
+    } catch (failure) {
+      showError(failure.message);
+    }
+  };
+  document.getElementById("open-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadFleet();
+  });
+  refresh.addEventListener("click", loadFleet);
+  filter.addEventListener("change", async () => {
+    if (!opened) return;
+    try { await loadExposures(); } catch (failure) { showError(failure.message); }
+  });
+})();
+</script>
+</body>
+</html>
